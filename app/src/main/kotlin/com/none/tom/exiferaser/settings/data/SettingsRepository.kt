@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2018-2025, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
+ * Copyright (c) 2018-2026, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  * and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -43,6 +43,7 @@ import com.none.tom.exiferaser.core.util.SETTINGS_KEY_DEFAULT_DISPLAY_NAME_SUFFI
 import com.none.tom.exiferaser.core.util.SETTINGS_KEY_DEFAULT_NIGHT_MODE
 import com.none.tom.exiferaser.core.util.SETTINGS_KEY_DEFAULT_OPEN_PATH
 import com.none.tom.exiferaser.core.util.SETTINGS_KEY_DEFAULT_SAVE_PATH
+import com.none.tom.exiferaser.core.util.SETTINGS_KEY_EDIT_FILE_NAMES
 import com.none.tom.exiferaser.core.util.SETTINGS_KEY_LEGACY_IMAGE_SELECTION
 import com.none.tom.exiferaser.core.util.SETTINGS_KEY_PRESERVE_ORIENTATION
 import com.none.tom.exiferaser.core.util.SETTINGS_KEY_RANDOMIZE_FILE_NAMES
@@ -67,6 +68,7 @@ class SettingsRepository @Inject constructor(
 ) {
 
     private val keyRandomizeFileNames = booleanPreferencesKey(SETTINGS_KEY_RANDOMIZE_FILE_NAMES)
+    private val keyEditFileNames = booleanPreferencesKey(SETTINGS_KEY_EDIT_FILE_NAMES)
     private val keyDefaultOpenPath = stringPreferencesKey(SETTINGS_KEY_DEFAULT_OPEN_PATH)
     private val keyDefaultSavePath = stringPreferencesKey(SETTINGS_KEY_DEFAULT_SAVE_PATH)
     private val keyAutoDelete = booleanPreferencesKey(SETTINGS_KEY_AUTO_DELETE)
@@ -218,6 +220,22 @@ class SettingsRepository @Inject constructor(
     suspend fun putRandomizeFileNames(value: Boolean): Result<Unit> = withContext(dispatcherIo) {
         coroutineContext.suspendRunCatching {
             dataStore.edit { preferences -> preferences[keyRandomizeFileNames] = value }
+            Result.success(Unit)
+        }.getOrElse { exception ->
+            Timber.e(exception)
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun isEditFileNamesEnabled(): Boolean = dataStore
+        .data
+        .catch { exception -> Timber.e(exception) }
+        .map { preferences -> preferences[keyEditFileNames] }
+        .firstOrNull() == true
+
+    suspend fun putEditFileNames(value: Boolean): Result<Unit> = withContext(dispatcherIo) {
+        coroutineContext.suspendRunCatching {
+            dataStore.edit { preferences -> preferences[keyEditFileNames] = value }
             Result.success(Unit)
         }.getOrElse { exception ->
             Timber.e(exception)

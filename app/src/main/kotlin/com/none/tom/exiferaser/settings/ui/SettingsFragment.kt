@@ -130,6 +130,10 @@ class SettingsFragment :
         viewModel.storeRandomizeFileNames(value)
     }
 
+    override fun onEditFileNamesChanged(value: Boolean) {
+        viewModel.storeEditFileNames(value)
+    }
+
     override fun onDefaultPathOpenSelected() {
         viewModel.handleDefaultPathOpen()
     }
@@ -181,6 +185,7 @@ class SettingsFragment :
             submitList(
                 listOf(
                     index.getAndIncrement() to state.isRandomizeFileNamesEnabled.toString(),
+                    index.getAndIncrement() to state.isEditFileNamesEnabled.toString(),
                     index.getAndIncrement() to state.defaultOpenPathName,
                     index.getAndIncrement() to state.defaultSavePathName,
                     index.getAndIncrement() to legacyImageSelection,
@@ -223,6 +228,8 @@ class SettingsFragment :
             SettingsSideEffect.DefaultSavePath.SelectionSkip.Success -> {}
             SettingsSideEffect.DefaultSavePath.Store.Failure -> {}
             SettingsSideEffect.DefaultSavePath.Store.Success -> {}
+            SettingsSideEffect.EditFileNames.Failure -> {}
+            SettingsSideEffect.EditFileNames.Success -> {}
             SettingsSideEffect.LegacyImageSelection.Failure -> {}
             SettingsSideEffect.LegacyImageSelection.Success -> {}
             is SettingsSideEffect.Navigate.ToDefaultDisplayNameSuffix -> {

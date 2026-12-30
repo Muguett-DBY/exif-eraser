@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2018-2024, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
+ * Copyright (c) 2018-2026, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  * and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -22,6 +22,7 @@ package com.none.tom.exiferaser.imageProcessing.business
 
 import android.net.Uri
 import android.os.Parcelable
+import com.none.tom.exiferaser.core.image.ImageDisplayNameRequest
 import com.none.tom.exiferaser.core.image.ImageProcessingProgress
 import com.none.tom.exiferaser.core.image.ImageProcessingStep
 import com.none.tom.exiferaser.core.image.ImageProcessingSummary
@@ -35,5 +36,6 @@ data class ImageProcessingState(
     val imagesWithMetadataCount: Int = 0,
     val imagesSavedCount: Int = 0,
     val imagesProcessedCount: Int = 0,
-    val progress: ImageProcessingProgress = ImageProcessingProgress()
+    val progress: ImageProcessingProgress = ImageProcessingProgress(),
+    val imageDisplayNameRequest: ImageDisplayNameRequest? = null
 ) : Parcelable

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2018-2024, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
+ * Copyright (c) 2018-2026, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  * and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -41,6 +41,16 @@ class ItemFsViewHolder(
             iconPreferenceCheckBox.setImageResource(R.drawable.ic_shuffle)
             titlePreferenceCheckBox.setText(R.string.randomize_file_names)
         }
+        binding.editFileNames.apply {
+            layoutPreferenceCheckBox.setOnClickListener {
+                onOff.isChecked = !onOff.isChecked
+            }
+            onOff.setOnCheckedChangeListener { _, value ->
+                listener.onEditFileNamesChanged(value)
+            }
+            iconPreferenceCheckBox.setImageResource(R.drawable.ic_edit)
+            titlePreferenceCheckBox.setText(R.string.edit_file_names)
+        }
         binding.defaultPathOpen.apply {
             layoutPreferenceFs.setOnClickListener {
                 listener.onDefaultPathOpenSelected()
@@ -66,6 +76,7 @@ class ItemFsViewHolder(
 
     fun bindItemFs(
         randomizeFileNames: Boolean,
+        editFileNames: Boolean,
         defaultOpenPathName: String,
         defaultSavePathName: String
     ) {
@@ -78,6 +89,16 @@ class ItemFsViewHolder(
                 }
             )
             onOff.isChecked = randomizeFileNames
+        }
+        binding.editFileNames.apply {
+            summaryPreferenceCheckBox.setText(
+                if (editFileNames) {
+                    R.string.edit_file_names_on
+                } else {
+                    R.string.edit_file_names_off
+                }
+            )
+            onOff.isChecked = editFileNames
         }
         binding.defaultPathOpen.apply {
             val hasPath = defaultOpenPathName.isNotEmpty()

@@ -29,6 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.none.tom.exiferaser.R
 import com.none.tom.exiferaser.UserImageSelectionProto
+import com.none.tom.exiferaser.core.image.ImageDisplayNameRequest
 import com.none.tom.exiferaser.core.image.ImageMetadataSnapshot
 import com.none.tom.exiferaser.core.image.ImageProcessingProgress
 import com.none.tom.exiferaser.core.image.ImageProcessingStep
@@ -58,6 +59,7 @@ class ImageProcessingInstrumentedTest {
         const val URI_AUTHORITY = CameraFileProvider.AUTHORITY
         const val URI_PATH = CameraFileProvider.NAME
         const val URI_SUFFIX = CameraFileProvider.SUFFIX
+        const val DISPLAY_NAME_EDITED = "test edited"
         const val DISPLAY_NAME_SUFFIX = "test_suffix"
         const val MIME_TYPE_JPEG = "image/jpeg"
         const val MIME_TYPE_PNG = "image/png"
@@ -262,7 +264,8 @@ class ImageProcessingInstrumentedTest {
                     displayNameSuffix = "",
                     isAutoDeleteEnabled = false,
                     isPreserveOrientationEnabled = false,
-                    isRandomizeFileNamesEnabled = false
+                    isRandomizeFileNamesEnabled = false,
+                    requestDisplayName = null
                 ).test {
                     val item = awaitItem()
                     expectThat(item).isA<ImageProcessingStep.FinishedSingle>()
@@ -294,7 +297,8 @@ class ImageProcessingInstrumentedTest {
                     displayNameSuffix = DISPLAY_NAME_SUFFIX,
                     isAutoDeleteEnabled = false,
                     isPreserveOrientationEnabled = false,
-                    isRandomizeFileNamesEnabled = false
+                    isRandomizeFileNamesEnabled = false,
+                    requestDisplayName = null
                 ).test {
                     val item = awaitItem()
                     expectThat(item).isA<ImageProcessingStep.FinishedSingle>()
@@ -332,7 +336,8 @@ class ImageProcessingInstrumentedTest {
                     displayNameSuffix = "",
                     isAutoDeleteEnabled = false,
                     isPreserveOrientationEnabled = false,
-                    isRandomizeFileNamesEnabled = true
+                    isRandomizeFileNamesEnabled = true,
+                    requestDisplayName = null
                 ).test {
                     val item = awaitItem()
                     expectThat(item).isA<ImageProcessingStep.FinishedSingle>()
@@ -346,6 +351,100 @@ class ImageProcessingInstrumentedTest {
                         }
                     }
                     expectThat(item.progress).isEqualTo(ImageProcessingProgress.calculate(0, 1))
+                    expectThat(awaitItem()).isA<ImageProcessingStep.FinishedBulk>()
+                    awaitComplete()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun test_removeMetaDataSingleWithDisplayNameEdited() {
+        resources.forEachIndexed { index, (_, displayName, extension) ->
+            runTest {
+                val uri = imageProcessingRepository
+                    .getFileProviderUri(displayName, extension)
+                    .getOrThrow()
+                imageProcessingRepository.removeMetadata(
+                    protos = listOf(
+                        UserImageSelectionProto(
+                            image_path = uri.toString(),
+                            from_camera = false
+                        )
+                    ),
+                    treeUri = Uri.EMPTY,
+                    displayNameSuffix = "",
+                    isAutoDeleteEnabled = false,
+                    isPreserveOrientationEnabled = false,
+                    isRandomizeFileNamesEnabled = false,
+                    requestDisplayName = { request ->
+                        expectThat(request).isEqualTo(
+                            ImageDisplayNameRequest(
+                                uri = uri,
+                                displayName = displayName.plus(URI_SUFFIX),
+                                extension = extension
+                            )
+                        )
+                        DISPLAY_NAME_EDITED
+                    }
+                ).test {
+                    val item = awaitItem()
+                    expectThat(item).isA<ImageProcessingStep.FinishedSingle>()
+                    (item as ImageProcessingStep.FinishedSingle)
+                    expectThat(item.imageProcessingSummary).isEqualTo(
+                        expectedSummaries[index].copy(
+                            displayName = DISPLAY_NAME_EDITED,
+                            uri = buildSourceUri(Uri.encode(DISPLAY_NAME_EDITED), extension),
+                            isImageSaved = true
+                        )
+                    )
+                    expectThat(awaitItem()).isA<ImageProcessingStep.FinishedBulk>()
+                    awaitComplete()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun test_removeMetaDataSingleWithDisplayNameSkipped() {
+        resources.forEachIndexed { index, (_, displayName, extension) ->
+            runTest {
+                val uri = imageProcessingRepository
+                    .getFileProviderUri(displayName, extension)
+                    .getOrThrow()
+                imageProcessingRepository.removeMetadata(
+                    protos = listOf(
+                        UserImageSelectionProto(
+                            image_path = uri.toString(),
+                            from_camera = false
+                        )
+                    ),
+                    treeUri = Uri.EMPTY,
+                    displayNameSuffix = "",
+                    isAutoDeleteEnabled = false,
+                    isPreserveOrientationEnabled = false,
+                    isRandomizeFileNamesEnabled = false,
+                    requestDisplayName = { request ->
+                        expectThat(request).isEqualTo(
+                            ImageDisplayNameRequest(
+                                uri = uri,
+                                displayName = displayName.plus(URI_SUFFIX),
+                                extension = extension
+                            )
+                        )
+                        null
+                    }
+                ).test {
+                    val item = awaitItem()
+                    expectThat(item).isA<ImageProcessingStep.FinishedSingle>()
+                    (item as ImageProcessingStep.FinishedSingle)
+                    expectThat(item.imageProcessingSummary).isEqualTo(
+                        expectedSummaries[index].copy(
+                            displayName = displayName,
+                            uri = uri,
+                            isImageSaved = false
+                        )
+                    )
                     expectThat(awaitItem()).isA<ImageProcessingStep.FinishedBulk>()
                     awaitComplete()
                 }
@@ -373,7 +472,8 @@ class ImageProcessingInstrumentedTest {
             displayNameSuffix = "",
             isAutoDeleteEnabled = false,
             isPreserveOrientationEnabled = false,
-            isRandomizeFileNamesEnabled = false
+            isRandomizeFileNamesEnabled = false,
+            requestDisplayName = null
         ).test {
             for (index in protos.indices) {
                 val item = awaitItem()

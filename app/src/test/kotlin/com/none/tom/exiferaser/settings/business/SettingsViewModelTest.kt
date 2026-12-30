@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2018-2025, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
+ * Copyright (c) 2018-2026, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  * and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -59,6 +59,9 @@ class SettingsViewModelTest {
                 settingsRepository.isRandomizeFileNamesEnabled()
             } returns true
             coEvery {
+                settingsRepository.isEditFileNamesEnabled()
+            } returns true
+            coEvery {
                 settingsRepository.getDefaultOpenPathName()
             } returns TEST_DEFAULT_PATH_OPEN_NAME
             coEvery {
@@ -88,6 +91,7 @@ class SettingsViewModelTest {
             containerHost.readDefaultValues().join()
             coVerify(ordering = Ordering.ALL) {
                 settingsRepository.isRandomizeFileNamesEnabled()
+                settingsRepository.isEditFileNamesEnabled()
                 settingsRepository.getDefaultOpenPathName()
                 settingsRepository.getDefaultSavePathName()
                 settingsRepository.isAutoDeleteEnabled()
@@ -101,6 +105,7 @@ class SettingsViewModelTest {
             expectState {
                 copy(
                     isRandomizeFileNamesEnabled = true,
+                    isEditFileNamesEnabled = true,
                     defaultOpenPathName = TEST_DEFAULT_PATH_OPEN_NAME,
                     defaultSavePathName = TEST_DEFAULT_PATH_SAVE_NAME,
                     isAutoDeleteEnabled = true,
@@ -140,6 +145,34 @@ class SettingsViewModelTest {
             }
             expectSideEffect(SettingsSideEffect.RandomizeFileNames.Success)
             expectSideEffect(SettingsSideEffect.RandomizeFileNames.Failure)
+        }
+    }
+
+    @Test
+    fun test_storeEditFileNames() = runTest {
+        SettingsViewModel(
+            savedStateHandle = SavedStateHandle(),
+            settingsRepository = settingsRepository
+        ).test(
+            testScope = this,
+            initialState = SettingsState()
+        ) {
+            coEvery {
+                settingsRepository.putEditFileNames(any())
+            } returns Result.success(Unit)
+            containerHost.storeEditFileNames(true).join()
+            coEvery {
+                settingsRepository.putEditFileNames(any())
+            } returns Result.failure(Exception(""))
+            containerHost.storeEditFileNames(true).join()
+            coVerify(exactly = 2) {
+                settingsRepository.putEditFileNames(any())
+            }
+            expectState {
+                copy(isEditFileNamesEnabled = true)
+            }
+            expectSideEffect(SettingsSideEffect.EditFileNames.Success)
+            expectSideEffect(SettingsSideEffect.EditFileNames.Failure)
         }
     }
 

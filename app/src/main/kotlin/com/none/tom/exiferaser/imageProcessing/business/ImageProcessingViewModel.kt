@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2018-2025, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
+ * Copyright (c) 2018-2026, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  * and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -25,6 +25,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import com.none.tom.exiferaser.UserImageSelectionProto
 import com.none.tom.exiferaser.core.extension.addOrShift
+import com.none.tom.exiferaser.core.image.ImageDisplayNameRequest
 import com.none.tom.exiferaser.core.image.ImageProcessingStep
 import com.none.tom.exiferaser.core.util.IMAGE_PROCESSING_REPORT_IMAGES_MAX
 import com.none.tom.exiferaser.imageProcessing.data.ImageProcessingRepository
@@ -33,7 +34,9 @@ import com.none.tom.exiferaser.main.data.SelectionRepository
 import com.none.tom.exiferaser.settings.data.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CompletableDeferred
 import org.orbitmvi.orbit.ContainerHost
+import org.orbitmvi.orbit.syntax.Syntax
 import org.orbitmvi.orbit.viewmodel.container
 
 @HiltViewModel
@@ -50,10 +53,20 @@ class ImageProcessingViewModel @Inject constructor(
         initialState = ImageProcessingState(),
         onCreate = {
             if (state.imageImageProcessingStep !is ImageProcessingStep.FinishedBulk) {
+                reduce {
+                    state.copy(imageDisplayNameRequest = null)
+                }
                 readSelection(fromIndex = state.imagesProcessedCount)
             }
         }
     )
+
+    @Volatile
+    private var imageDisplayName: CompletableDeferred<String?>? = null
+
+    fun handleImageDisplayName(displayName: String?) {
+        imageDisplayName?.complete(displayName)
+    }
 
     fun handleImageProcessingDetails() = intent {
         postSideEffect(
@@ -70,7 +83,12 @@ class ImageProcessingViewModel @Inject constructor(
             displayNameSuffix = settingsRepository.getDefaultDisplayNameSuffix(),
             isAutoDeleteEnabled = settingsRepository.isAutoDeleteEnabled(),
             isPreserveOrientationEnabled = settingsRepository.isPreserveOrientationEnabled(),
-            isRandomizeFileNamesEnabled = settingsRepository.isRandomizeFileNamesEnabled()
+            isRandomizeFileNamesEnabled = settingsRepository.isRandomizeFileNamesEnabled(),
+            requestDisplayName = if (settingsRepository.isEditFileNamesEnabled()) {
+                { request -> awaitDisplayName(request) }
+            } else {
+                null
+            }
         ).collect { result ->
             reduce {
                 when (result) {
@@ -97,9 +115,11 @@ class ImageProcessingViewModel @Inject constructor(
                             .imageProcessingSummary
                             .imageMetadataSnapshot
                             .isMetadataContained()
+                        val isMetadataRemoved =
+                            isMetadataContained && result.imageProcessingSummary.isImageSaved
                         val imagesWithMetadataCount = state
                             .imagesWithMetadataCount
-                            .plus(if (isMetadataContained) 1 else 0)
+                            .plus(if (isMetadataRemoved) 1 else 0)
                         val imagesSavedCount = state
                             .imagesSavedCount
                             .plus(if (result.imageProcessingSummary.isImageSaved) 1 else 0)
@@ -152,5 +172,20 @@ class ImageProcessingViewModel @Inject constructor(
             .map { summary -> summary.uri }
             .takeIf { uris -> uris.isNotEmpty() }
             ?.let { uris -> postSideEffect(ImageProcessingSideEffect.ShareImages(ArrayList(uris))) }
+    }
+
+    private suspend fun Syntax<ImageProcessingState, ImageProcessingSideEffect>.awaitDisplayName(
+        request: ImageDisplayNameRequest
+    ): String? {
+        val displayName = CompletableDeferred<String?>()
+        imageDisplayName = displayName
+        reduce {
+            state.copy(imageDisplayNameRequest = request)
+        }
+        return displayName.await().also {
+            reduce {
+                state.copy(imageDisplayNameRequest = null)
+            }
+        }
     }
 }

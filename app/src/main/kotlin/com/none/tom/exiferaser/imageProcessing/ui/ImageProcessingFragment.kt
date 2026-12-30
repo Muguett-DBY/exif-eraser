@@ -27,6 +27,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.fragment.app.setFragmentResultListener
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -39,8 +40,10 @@ import com.google.android.material.transition.MaterialSharedAxis
 import com.none.tom.exiferaser.R
 import com.none.tom.exiferaser.core.contract.ActivityResultContractShareImages
 import com.none.tom.exiferaser.core.extension.setToolbarAsActionBar
+import com.none.tom.exiferaser.core.image.ImageDisplayNameRequest
 import com.none.tom.exiferaser.core.image.ImageProcessingStep
 import com.none.tom.exiferaser.core.ui.BaseFragment
+import com.none.tom.exiferaser.core.util.KEY_IMAGE_DISPLAY_NAME
 import com.none.tom.exiferaser.core.util.NAV_ARG_IMAGE_PROCESSING_SUMMARIES
 import com.none.tom.exiferaser.databinding.FragmentImageProcessingBinding
 import com.none.tom.exiferaser.imageProcessing.business.ImageProcessingSideEffect
@@ -87,6 +90,10 @@ class ImageProcessingFragment :
         binding.details.setOnClickListener {
             viewModel.handleImageProcessingDetails()
         }
+        setFragmentResultListener(KEY_IMAGE_DISPLAY_NAME) { _, bundle: Bundle ->
+            renderImageDisplayNameRequest(request = null)
+            viewModel.handleImageDisplayName(bundle.getString(KEY_IMAGE_DISPLAY_NAME))
+        }
         lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.container.stateFlow.collect { state ->
@@ -105,7 +112,21 @@ class ImageProcessingFragment :
 
     override fun bindLayout(view: View) = FragmentImageProcessingBinding.bind(view)
 
+    private fun renderImageDisplayNameRequest(request: ImageDisplayNameRequest?) {
+        val navController = findNavController()
+        val isRequestVisible =
+            navController.currentDestination?.id == R.id.fragment_image_display_name
+        if (request == null && isRequestVisible) {
+            navController.popBackStack()
+        } else if (request != null && !isRequestVisible) {
+            navController.navigate(
+                ImageProcessingFragmentDirections.imageProcessingToImageDisplayName(request)
+            )
+        }
+    }
+
     private fun renderState(state: ImageProcessingState) {
+        renderImageDisplayNameRequest(state.imageDisplayNameRequest)
         if (binding.progressLayout.isVisible) {
             binding.progress.text = getString(
                 R.string.progress_percent,

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2018-2024, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
+ * Copyright (c) 2018-2026, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  * and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -46,6 +46,7 @@ class SettingsViewModel @Inject constructor(
 
     fun readDefaultValues() = intent {
         val isRandomizeFileNamesEnabled = settingsRepository.isRandomizeFileNamesEnabled()
+        val isEditFileNamesEnabled = settingsRepository.isEditFileNamesEnabled()
         val defaultPathOpenName = settingsRepository.getDefaultOpenPathName()
         val defaultPathSaveName: String = settingsRepository.getDefaultSavePathName()
         val isAutoDeleteEnabled = settingsRepository.isAutoDeleteEnabled()
@@ -58,6 +59,7 @@ class SettingsViewModel @Inject constructor(
         reduce {
             state.copy(
                 isRandomizeFileNamesEnabled = isRandomizeFileNamesEnabled,
+                isEditFileNamesEnabled = isEditFileNamesEnabled,
                 defaultOpenPathName = defaultPathOpenName,
                 defaultSavePathName = defaultPathSaveName,
                 isAutoDeleteEnabled = isAutoDeleteEnabled,
@@ -80,6 +82,18 @@ class SettingsViewModel @Inject constructor(
             postSideEffect(SettingsSideEffect.RandomizeFileNames.Success)
         } else {
             postSideEffect(SettingsSideEffect.RandomizeFileNames.Failure)
+        }
+    }
+
+    fun storeEditFileNames(isEnabled: Boolean) = intent {
+        val result = settingsRepository.putEditFileNames(isEnabled)
+        if (result.isSuccess) {
+            reduce {
+                state.copy(isEditFileNamesEnabled = isEnabled)
+            }
+            postSideEffect(SettingsSideEffect.EditFileNames.Success)
+        } else {
+            postSideEffect(SettingsSideEffect.EditFileNames.Failure)
         }
     }
 

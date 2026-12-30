@@ -22,9 +22,11 @@ package com.none.tom.exiferaser.imageProcessing.business
 
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
+import com.none.tom.exiferaser.core.image.ImageDisplayNameRequest
 import com.none.tom.exiferaser.core.image.ImageProcessingProgress
 import com.none.tom.exiferaser.core.image.ImageProcessingStep
 import com.none.tom.exiferaser.core.roboelectric.ROBOELECTRIC_BUILD_VERSION_CODE
+import com.none.tom.exiferaser.core.util.EXTENSION_JPEG
 import com.none.tom.exiferaser.core.util.testImageProcessingSummary
 import com.none.tom.exiferaser.core.util.testImagesSelection
 import com.none.tom.exiferaser.core.util.testUri
@@ -51,6 +53,149 @@ class ImageProcessingViewModelTest {
     private val imageProcessingRepository = mockk<ImageProcessingRepository>()
     private val selectionRepository = mockk<SelectionRepository>()
     private val settingsRepository = mockk<SettingsRepository>()
+
+    @Test
+    fun test_handleImageDisplayName() = runTest {
+        ImageProcessingViewModel(
+            savedStateHandle = SavedStateHandle(),
+            imageProcessingRepository = imageProcessingRepository,
+            selectionRepository = selectionRepository,
+            settingsRepository = settingsRepository
+        ).test(
+            testScope = this,
+            initialState = ImageProcessingState()
+        ) {
+            val request = ImageDisplayNameRequest(
+                uri = testUri,
+                displayName = "test",
+                extension = EXTENSION_JPEG
+            )
+            val progress = ImageProcessingProgress(displayValue = 50)
+            val summary = testImageProcessingSummary.copy(displayName = "renamed")
+            val summarySkipped = testImageProcessingSummary.copy(isImageSaved = false)
+            coEvery {
+                settingsRepository.getDefaultDisplayNameSuffix()
+            } returns ""
+            coEvery {
+                settingsRepository.isAutoDeleteEnabled()
+            } returns false
+            coEvery {
+                settingsRepository.isPreserveOrientationEnabled()
+            } returns false
+            coEvery {
+                settingsRepository.isRandomizeFileNamesEnabled()
+            } returns false
+            coEvery {
+                settingsRepository.isEditFileNamesEnabled()
+            } returns true
+            coEvery {
+                imageProcessingRepository.removeMetadata(
+                    protos = testImagesSelection,
+                    treeUri = Uri.EMPTY,
+                    displayNameSuffix = "",
+                    isAutoDeleteEnabled = false,
+                    isPreserveOrientationEnabled = false,
+                    isRandomizeFileNamesEnabled = false,
+                    requestDisplayName = any()
+                )
+            } answers {
+                val requestDisplayName =
+                    lastArg<suspend (ImageDisplayNameRequest) -> String?>()
+                flow {
+                    repeat(2) {
+                        val displayName = requestDisplayName(request)
+                        emit(
+                            ImageProcessingStep.FinishedSingle(
+                                imageProcessingSummary = if (displayName != null) {
+                                    summary.copy(displayName = displayName)
+                                } else {
+                                    summarySkipped
+                                },
+                                progress = progress
+                            )
+                        )
+                    }
+                }
+            }
+            containerHost.handleUserImagesSelection(
+                protos = testImagesSelection,
+                treeUri = Uri.EMPTY
+            )
+            expectState {
+                copy(imageDisplayNameRequest = request)
+            }
+            containerHost.handleImageDisplayName(displayName = "renamed")
+            expectState {
+                copy(imageDisplayNameRequest = null)
+            }
+            expectState {
+                copy(
+                    imageImageProcessingStep = ImageProcessingStep.FinishedSingle(
+                        imageProcessingSummary = summary,
+                        progress = progress
+                    ),
+                    imageProcessingSummaries = listOf(summary),
+                    uris = listOf(testUri),
+                    imagesWithMetadataCount = 1,
+                    imagesSavedCount = 1,
+                    imagesProcessedCount = 1,
+                    progress = progress
+                )
+            }
+            expectState {
+                copy(imageDisplayNameRequest = request)
+            }
+            containerHost.handleImageDisplayName(displayName = null)
+            expectState {
+                copy(imageDisplayNameRequest = null)
+            }
+            expectState {
+                copy(
+                    imageImageProcessingStep = ImageProcessingStep.FinishedSingle(
+                        imageProcessingSummary = summarySkipped,
+                        progress = progress
+                    ),
+                    imageProcessingSummaries = listOf(summary, summarySkipped),
+                    uris = listOf(testUri, testUri),
+                    imagesProcessedCount = 2
+                )
+            }
+        }
+    }
+
+    @Test
+    fun test_onCreateWithPendingImageDisplayNameRequest() = runTest {
+        ImageProcessingViewModel(
+            savedStateHandle = SavedStateHandle(mapOf("nav_arg_image_save_path" to Uri.EMPTY)),
+            imageProcessingRepository = imageProcessingRepository,
+            selectionRepository = selectionRepository,
+            settingsRepository = settingsRepository
+        ).test(
+            testScope = this,
+            initialState = ImageProcessingState(
+                imagesProcessedCount = 1,
+                imageDisplayNameRequest = ImageDisplayNameRequest(
+                    uri = testUri,
+                    displayName = "test",
+                    extension = EXTENSION_JPEG
+                )
+            )
+        ) {
+            coEvery {
+                selectionRepository.getSelection(fromIndex = 1)
+            } returns testImagesSelection
+            runOnCreate()
+            expectState {
+                copy(imageDisplayNameRequest = null)
+            }
+            expectSideEffect(
+                ImageProcessingSideEffect.Handle.UserImagesSelection(
+                    protos = testImagesSelection,
+                    treeUri = Uri.EMPTY
+                )
+            )
+        }
+    }
 
     @Test
     fun test_handleImageProcessingDetails() = runTest {
@@ -101,6 +246,9 @@ class ImageProcessingViewModelTest {
                 settingsRepository.isRandomizeFileNamesEnabled()
             } returns false
             coEvery {
+                settingsRepository.isEditFileNamesEnabled()
+            } returns false
+            coEvery {
                 settingsRepository.isShareByDefaultEnabled()
             } returns true
             val displayNameSuffix = settingsRepository.getDefaultDisplayNameSuffix()
@@ -114,7 +262,8 @@ class ImageProcessingViewModelTest {
                     displayNameSuffix = displayNameSuffix,
                     isAutoDeleteEnabled = isAutoDeleteEnabled,
                     isPreserveOrientationEnabled = isPreserveOrientationEnabled,
-                    isRandomizeFileNamesEnabled = isRandomizeFileNamesEnabled
+                    isRandomizeFileNamesEnabled = isRandomizeFileNamesEnabled,
+                    requestDisplayName = null
                 )
             } returns flow {
                 emit(
@@ -138,6 +287,7 @@ class ImageProcessingViewModelTest {
                 settingsRepository.isAutoDeleteEnabled()
                 settingsRepository.isPreserveOrientationEnabled()
                 settingsRepository.isRandomizeFileNamesEnabled()
+                settingsRepository.isEditFileNamesEnabled()
                 settingsRepository.getDefaultDisplayNameSuffix()
                 imageProcessingRepository.removeMetadata(
                     protos = testImagesSelection,
@@ -145,7 +295,8 @@ class ImageProcessingViewModelTest {
                     displayNameSuffix = displayNameSuffix,
                     isAutoDeleteEnabled = isAutoDeleteEnabled,
                     isPreserveOrientationEnabled = isPreserveOrientationEnabled,
-                    isRandomizeFileNamesEnabled = isRandomizeFileNamesEnabled
+                    isRandomizeFileNamesEnabled = isRandomizeFileNamesEnabled,
+                    requestDisplayName = null
                 )
                 settingsRepository.isShareByDefaultEnabled()
             }

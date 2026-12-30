@@ -13,6 +13,10 @@
         layout="@layout/preference_switch" />
 
     <include
+        android:id="@+id/edit_file_names"
+        layout="@layout/preference_switch" />
+
+    <include
         android:id="@+id/default_path_open"
         layout="@layout/preference_fs" />
 

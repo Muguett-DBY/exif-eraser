@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2018-2025, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
+ * Copyright (c) 2018-2026, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  * and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -53,6 +53,7 @@ class SettingsAdapter(private val listener: Listener) :
     interface Listener {
 
         fun onRandomizeFileNamesChanged(value: Boolean)
+        fun onEditFileNamesChanged(value: Boolean)
         fun onDefaultPathOpenSelected()
         fun onDefaultPathOpenClear()
         fun onDefaultPathSaveSelected()
@@ -110,6 +111,8 @@ class SettingsAdapter(private val listener: Listener) :
                 val index = AtomicInteger()
                 (holder as ItemFsViewHolder).bindItemFs(
                     randomizeFileNames =
+                    currentList.getOrNull(index.getAndIncrement())?.second.toBoolean(),
+                    editFileNames =
                     currentList.getOrNull(index.getAndIncrement())?.second.toBoolean(),
                     defaultOpenPathName =
                     currentList.getOrNull(index.getAndIncrement())?.second.orEmpty(),

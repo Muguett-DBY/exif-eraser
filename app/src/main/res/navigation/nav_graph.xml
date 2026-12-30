@@ -117,9 +117,23 @@
             app:nullable="false" />
 
         <action
+            android:id="@+id/image_processing_to_image_display_name"
+            app:destination="@id/fragment_image_display_name" />
+
+        <action
             android:id="@+id/image_processing_to_image_processing_details"
             app:destination="@id/fragment_image_processing_details" />
     </fragment>
+
+    <dialog
+        android:id="@+id/fragment_image_display_name"
+        android:name="com.none.tom.exiferaser.imageProcessing.ui.ImageDisplayNameFragment"
+        tools:layout="@layout/fragment_image_display_name">
+
+        <argument
+            android:name="nav_arg_image_display_name_request"
+            app:argType="com.none.tom.exiferaser.core.image.ImageDisplayNameRequest" />
+    </dialog>
 
     <fragment
         android:id="@+id/fragment_image_processing_details"

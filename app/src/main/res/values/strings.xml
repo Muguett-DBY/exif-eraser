@@ -38,9 +38,16 @@
 
     <string name="details">Details</string>
 
+    <string name="edit_file_names">Edit file names</string>
+    <string name="edit_file_names_off">Don\'t ask for file names of images before saving them</string>
+    <string name="edit_file_names_on">Ask for file names of images before saving them</string>
+
     <string name="exif" translatable="false">EXIF</string>
 
     <string name="extendedxmp" translatable="false">ExtendedXMP</string>
+
+    <string name="file_name">File name</string>
+    <string name="file_name_invalid">File name empty or contains invalid characters</string>
 
     <string name="file_system">Filesystem</string>
 
@@ -114,6 +121,8 @@
     <string name="share_via">Share via</string>
 
     <string name="shared_element_details" translatable="false">shared_element_details</string>
+
+    <string name="skip">Skip</string>
 
     <string name="suffix">Suffix</string>
     <string name="suffix_invalid">Suffix empty or contains invalid characters</string>

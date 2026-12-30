@@ -8,6 +8,8 @@
 
     <dimen name="progress_size">52dp</dimen>
 
+    <dimen name="image_display_name_height">120dp</dimen>
+
     <dimen name="icon_compact">24dp</dimen>
     <dimen name="icon_medium">40dp</dimen>
     <dimen name="icon_expanded">56dp</dimen>

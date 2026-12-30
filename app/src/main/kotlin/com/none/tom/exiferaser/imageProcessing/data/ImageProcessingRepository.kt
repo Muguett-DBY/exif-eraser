@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2018-2025, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
+ * Copyright (c) 2018-2026, Tom Geiselmann (tomgapplicationsdevelopment@gmail.com)
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  * and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -32,6 +32,7 @@ import com.none.tom.exiferaser.UserImageSelectionProto
 import com.none.tom.exiferaser.core.di.DispatcherIo
 import com.none.tom.exiferaser.core.extension.isNotNullOrEmpty
 import com.none.tom.exiferaser.core.extension.suspendRunCatching
+import com.none.tom.exiferaser.core.image.ImageDisplayNameRequest
 import com.none.tom.exiferaser.core.image.ImageMetadataSnapshot
 import com.none.tom.exiferaser.core.image.ImageProcessingProgress
 import com.none.tom.exiferaser.core.image.ImageProcessingStep
@@ -65,7 +66,8 @@ class ImageProcessingRepository @Inject constructor(
         displayNameSuffix: String,
         isAutoDeleteEnabled: Boolean,
         isPreserveOrientationEnabled: Boolean,
-        isRandomizeFileNamesEnabled: Boolean
+        isRandomizeFileNamesEnabled: Boolean,
+        requestDisplayName: (suspend (ImageDisplayNameRequest) -> String?)?
     ): Flow<ImageProcessingStep> = flow {
         protos.forEachIndexed { index, proto ->
             emit(
@@ -76,6 +78,7 @@ class ImageProcessingRepository @Inject constructor(
                     isAutoDeleteEnabled = isAutoDeleteEnabled,
                     isPreserveOrientationEnabled = isPreserveOrientationEnabled,
                     isRandomizeFileNamesEnabled = isRandomizeFileNamesEnabled,
+                    requestDisplayName = requestDisplayName,
                     progress = ImageProcessingProgress.calculate(
                         index = index,
                         count = protos.size
@@ -95,6 +98,7 @@ class ImageProcessingRepository @Inject constructor(
         isAutoDeleteEnabled: Boolean,
         isPreserveOrientationEnabled: Boolean,
         isRandomizeFileNamesEnabled: Boolean,
+        requestDisplayName: (suspend (ImageDisplayNameRequest) -> String?)?,
         progress: ImageProcessingProgress
     ): ImageProcessingStep.FinishedSingle {
         var sourceUri = Uri.EMPTY
@@ -117,7 +121,10 @@ class ImageProcessingRepository @Inject constructor(
                 )
                 val (exifInterfaceExtended, scanResult) = scanImage(sourceUri).getOrThrow()
                 imageMetadataSnapshot = scanResult
-                if (scanResult.isMetadataContained() || isRandomizeFileNamesEnabled) {
+                if (scanResult.isMetadataContained() ||
+                    isRandomizeFileNamesEnabled ||
+                    requestDisplayName != null
+                ) {
                     formattedDisplayName = if (isRandomizeFileNamesEnabled) {
                         UUID.randomUUID().toString()
                     } else {
@@ -136,6 +143,15 @@ class ImageProcessingRepository @Inject constructor(
                                     ""
                                 }
                             )
+                    }
+                    if (requestDisplayName != null) {
+                        formattedDisplayName = requestDisplayName(
+                            ImageDisplayNameRequest(
+                                uri = sourceUri,
+                                displayName = formattedDisplayName,
+                                extension = extension
+                            )
+                        ) ?: return@suspendRunCatching
                     }
                     sinkUri = createImage(
                         uri = sourceUri,
