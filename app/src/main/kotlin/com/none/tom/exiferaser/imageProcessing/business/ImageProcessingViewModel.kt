@@ -62,10 +62,13 @@ class ImageProcessingViewModel @Inject constructor(
     )
 
     @Volatile
-    private var imageDisplayName: CompletableDeferred<String?>? = null
+    private var pendingDisplayName: PendingDisplayName? = null
 
-    fun handleImageDisplayName(displayName: String?) {
-        imageDisplayName?.complete(displayName)
+    fun handleImageDisplayName(request: ImageDisplayNameRequest, displayName: String?) {
+        pendingDisplayName
+            ?.takeIf { pending -> pending.request == request }
+            ?.displayName
+            ?.complete(displayName)
     }
 
     fun handleImageProcessingDetails() = intent {
@@ -178,7 +181,7 @@ class ImageProcessingViewModel @Inject constructor(
         request: ImageDisplayNameRequest
     ): String? {
         val displayName = CompletableDeferred<String?>()
-        imageDisplayName = displayName
+        pendingDisplayName = PendingDisplayName(request, displayName)
         reduce {
             state.copy(imageDisplayNameRequest = request)
         }
@@ -188,4 +191,9 @@ class ImageProcessingViewModel @Inject constructor(
             }
         }
     }
+
+    private class PendingDisplayName(
+        val request: ImageDisplayNameRequest,
+        val displayName: CompletableDeferred<String?>
+    )
 }

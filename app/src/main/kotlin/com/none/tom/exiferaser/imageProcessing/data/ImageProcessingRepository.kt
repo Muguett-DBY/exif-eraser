@@ -79,6 +79,7 @@ class ImageProcessingRepository @Inject constructor(
                     isPreserveOrientationEnabled = isPreserveOrientationEnabled,
                     isRandomizeFileNamesEnabled = isRandomizeFileNamesEnabled,
                     requestDisplayName = requestDisplayName,
+                    index = index,
                     progress = ImageProcessingProgress.calculate(
                         index = index,
                         count = protos.size
@@ -99,6 +100,7 @@ class ImageProcessingRepository @Inject constructor(
         isPreserveOrientationEnabled: Boolean,
         isRandomizeFileNamesEnabled: Boolean,
         requestDisplayName: (suspend (ImageDisplayNameRequest) -> String?)?,
+        index: Int,
         progress: ImageProcessingProgress
     ): ImageProcessingStep.FinishedSingle {
         var sourceUri = Uri.EMPTY
@@ -147,6 +149,7 @@ class ImageProcessingRepository @Inject constructor(
                     if (requestDisplayName != null) {
                         formattedDisplayName = requestDisplayName(
                             ImageDisplayNameRequest(
+                                index = index,
                                 uri = sourceUri,
                                 displayName = formattedDisplayName,
                                 extension = extension

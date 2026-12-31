@@ -66,6 +66,7 @@ class ImageProcessingViewModelTest {
             initialState = ImageProcessingState()
         ) {
             val request = ImageDisplayNameRequest(
+                index = 0,
                 uri = testUri,
                 displayName = "test",
                 extension = EXTENSION_JPEG
@@ -124,7 +125,7 @@ class ImageProcessingViewModelTest {
             expectState {
                 copy(imageDisplayNameRequest = request)
             }
-            containerHost.handleImageDisplayName(displayName = "renamed")
+            containerHost.handleImageDisplayName(request = request, displayName = "renamed")
             expectState {
                 copy(imageDisplayNameRequest = null)
             }
@@ -145,7 +146,7 @@ class ImageProcessingViewModelTest {
             expectState {
                 copy(imageDisplayNameRequest = request)
             }
-            containerHost.handleImageDisplayName(displayName = null)
+            containerHost.handleImageDisplayName(request = request, displayName = null)
             expectState {
                 copy(imageDisplayNameRequest = null)
             }
@@ -175,6 +176,7 @@ class ImageProcessingViewModelTest {
             initialState = ImageProcessingState(
                 imagesProcessedCount = 1,
                 imageDisplayNameRequest = ImageDisplayNameRequest(
+                    index = 0,
                     uri = testUri,
                     displayName = "test",
                     extension = EXTENSION_JPEG

@@ -380,6 +380,7 @@ class ImageProcessingInstrumentedTest {
                     requestDisplayName = { request ->
                         expectThat(request).isEqualTo(
                             ImageDisplayNameRequest(
+                                index = 0,
                                 uri = uri,
                                 displayName = displayName.plus(URI_SUFFIX),
                                 extension = extension
@@ -427,6 +428,7 @@ class ImageProcessingInstrumentedTest {
                     requestDisplayName = { request ->
                         expectThat(request).isEqualTo(
                             ImageDisplayNameRequest(
+                                index = 0,
                                 uri = uri,
                                 displayName = displayName.plus(URI_SUFFIX),
                                 extension = extension

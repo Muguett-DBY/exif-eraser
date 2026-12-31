@@ -35,6 +35,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.none.tom.exiferaser.R
 import com.none.tom.exiferaser.core.util.FileUtilsKt
 import com.none.tom.exiferaser.core.util.KEY_IMAGE_DISPLAY_NAME
+import com.none.tom.exiferaser.core.util.KEY_IMAGE_DISPLAY_NAME_REQUEST
 import com.none.tom.exiferaser.databinding.FragmentImageDisplayNameBinding
 
 class ImageDisplayNameFragment : DialogFragment() {
@@ -92,6 +93,7 @@ class ImageDisplayNameFragment : DialogFragment() {
         parentFragmentManager.setFragmentResult(
             KEY_IMAGE_DISPLAY_NAME,
             Bundle().apply {
+                putParcelable(KEY_IMAGE_DISPLAY_NAME_REQUEST, args.navArgImageDisplayNameRequest)
                 putString(KEY_IMAGE_DISPLAY_NAME, displayName)
             }
         )

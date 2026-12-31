@@ -23,6 +23,7 @@ package com.none.tom.exiferaser.imageProcessing.ui
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
+import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -44,6 +45,7 @@ import com.none.tom.exiferaser.core.image.ImageDisplayNameRequest
 import com.none.tom.exiferaser.core.image.ImageProcessingStep
 import com.none.tom.exiferaser.core.ui.BaseFragment
 import com.none.tom.exiferaser.core.util.KEY_IMAGE_DISPLAY_NAME
+import com.none.tom.exiferaser.core.util.KEY_IMAGE_DISPLAY_NAME_REQUEST
 import com.none.tom.exiferaser.core.util.NAV_ARG_IMAGE_PROCESSING_SUMMARIES
 import com.none.tom.exiferaser.databinding.FragmentImageProcessingBinding
 import com.none.tom.exiferaser.imageProcessing.business.ImageProcessingSideEffect
@@ -91,8 +93,20 @@ class ImageProcessingFragment :
             viewModel.handleImageProcessingDetails()
         }
         setFragmentResultListener(KEY_IMAGE_DISPLAY_NAME) { _, bundle: Bundle ->
-            renderImageDisplayNameRequest(request = null)
-            viewModel.handleImageDisplayName(bundle.getString(KEY_IMAGE_DISPLAY_NAME))
+            val request = BundleCompat.getParcelable(
+                bundle,
+                KEY_IMAGE_DISPLAY_NAME_REQUEST,
+                ImageDisplayNameRequest::class.java
+            )
+            if (request != null &&
+                request == viewModel.container.stateFlow.value.imageDisplayNameRequest
+            ) {
+                renderImageDisplayNameRequest(request = null)
+                viewModel.handleImageDisplayName(
+                    request = request,
+                    displayName = bundle.getString(KEY_IMAGE_DISPLAY_NAME)
+                )
+            }
         }
         lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

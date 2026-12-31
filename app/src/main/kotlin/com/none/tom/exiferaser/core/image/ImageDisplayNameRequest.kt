@@ -25,5 +25,9 @@ import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
 
 @Parcelize
-data class ImageDisplayNameRequest(val uri: Uri, val displayName: String, val extension: String) :
-    Parcelable
+data class ImageDisplayNameRequest(
+    val index: Int,
+    val uri: Uri,
+    val displayName: String,
+    val extension: String
+) : Parcelable
